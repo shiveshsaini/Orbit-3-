@@ -1,0 +1,1259 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login & Dashboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/ogl"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Poppins:wght@600&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #0a0e1a;
+        }
+        .form-container {
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+        }
+        @keyframes button-glow {
+            0%, 100% { box-shadow: 0 0 10px rgba(102, 126, 234, 0.4), 0 0 12px rgba(102, 126, 234, 0.3); }
+            50% { box-shadow: 0 0 20px rgba(102, 126, 234, 0.6), 0 0 25px rgba(102, 126, 234, 0.5); }
+        }
+        #add-milestone-btn {
+            animation: button-glow 3s infinite ease-in-out;
+        }
+        @keyframes card-enter {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .milestone-card {
+             animation: card-enter 0.5s ease-out forwards;
+        }
+        .new-milestone-highlight {
+            transition: box-shadow 0.3s ease-in-out;
+            box-shadow: 0 0 25px rgba(167, 139, 250, 0.5);
+        }
+        #confetti-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 1000;
+        }
+        /* Style for date picker icon */
+        input[type="date"]::-webkit-calendar-picker-indicator {
+            filter: invert(0.8);
+            cursor: pointer;
+        }
+        #auth-form-viewport {
+            transition: height 0.5s ease-in-out;
+        }
+        #threads-background {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1; /* Behind all other content */
+        }
+         .comment-section {
+            transition: all 0.3s ease-in-out;
+        }
+        /* To make date input placeholder visible */
+        input[type="date"] {
+            color: #9ca3af; /* gray-400 */
+        }
+        input[type="date"]:focus, input[type="date"]:valid {
+            color: white;
+        }
+    </style>
+</head>
+<body class="text-gray-200 min-h-screen">
+    
+    <div id="threads-background"></div>
+
+    <!-- Auth Container -->
+    <div id="auth-container" class="flex items-center justify-center min-h-screen p-4">
+       <div class="w-full max-w-md">
+           <div class="bg-gray-900/70 backdrop-blur-md border border-gray-700 rounded-2xl shadow-xl p-8">
+                <div class="flex justify-center mb-4">
+                     <svg width="200" height="60" viewBox="0 0 200 60" xmlns="http://www.w3.org/2000/svg">
+                        <defs>
+                            <linearGradient id="orbit-gradient" x1="0%" y1="0%" x2="100%" y2="100%">
+                                <stop offset="0%" style="stop-color:#8B5CF6; stop-opacity:1" />
+                                <stop offset="100%" style="stop-opacity:1; stop-color:#3B82F6" />
+                            </linearGradient>
+                            <filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
+                                <feGaussianBlur stdDeviation="3" result="coloredBlur"/>
+                                <feMerge>
+                                    <feMergeNode in="coloredBlur"/>
+                                    <feMergeNode in="SourceGraphic"/>
+                                </feMerge>
+                            </filter>
+                        </defs>
+                        <path 
+                            d="M 45,30 A 20 20 0 1 1 25,10" 
+                            stroke="url(#orbit-gradient)" 
+                            stroke-width="5" 
+                            stroke-linecap="round"
+                            fill="none" 
+                        />
+                        <g transform="translate(18, 10)" style="filter: url(#glow);">
+                          <circle cx="0" cy="0" r="4" fill="#FBBF24" />
+                        </g>
+                        <text 
+                            x="65" 
+                            y="38" 
+                            font-family="Poppins, Inter, sans-serif" 
+                            font-size="28" 
+                            font-weight="600" 
+                            fill="#F3F4F6">
+                            Orbit
+                        </text>
+                    </svg>
+                </div>
+                <p class="text-center text-gray-400 text-sm mb-8">
+                    Orbit: This name frames the project as the central body, with contributors and their achievements being the "stars" that orbit around it. It’s a cool, space-themed metaphor.
+                </p>
+
+               <div class="relative bg-gray-800 rounded-full p-1 flex w-full mb-8">
+                   <div id="toggle-highlight" class="absolute top-1 left-1 bg-gradient-to-r from-blue-600 to-cyan-500 shadow-md h-[calc(100%-8px)] w-1/2 rounded-full transition-transform duration-300 ease-in-out"></div>
+                   <button id="show-login-btn" class="flex-1 py-2 text-center z-10 font-semibold transition-colors duration-300 text-white">Login</button>
+                   <button id="show-signup-btn" class="flex-1 py-2 text-center z-10 font-semibold transition-colors duration-300 text-gray-400">Signup</button>
+               </div>
+
+               <!-- Login Form -->
+               <form id="login-form" class="space-y-4">
+                   <input type="email" id="login-email" name="email" class="w-full px-4 py-3 bg-gray-800 border-transparent rounded-lg text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="yourmail@email.com" required>
+                   <input type="password" id="login-password" name="password" class="w-full px-4 py-3 bg-gray-800 border-transparent rounded-lg text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="password" required>
+                   <button type="submit" class="w-full bg-gradient-to-r from-blue-600 to-cyan-500 text-white font-bold py-3 px-4 rounded-lg transition duration-300 hover:scale-105 shadow-lg">Login</button>
+               </form>
+               
+               <!-- Signup Form -->
+               <form id="signup-form" class="hidden space-y-4">
+                    <input type="text" id="signup-name" name="name" class="w-full px-4 py-3 bg-gray-800 border-transparent rounded-lg text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="Full Name" required>
+                    <div class="grid grid-cols-2 gap-4">
+                        <input type="text" id="signup-section" name="section" class="w-full px-4 py-3 bg-gray-800 border-transparent rounded-lg text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="Section" required>
+                        <input type="text" id="signup-year" name="year" class="w-full px-4 py-3 bg-gray-800 border-transparent rounded-lg text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="Year" required>
+                    </div>
+                    <input type="text" id="signup-dob" name="dob" class="w-full px-4 py-3 bg-gray-800 border-transparent rounded-lg placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500" required onfocus="(this.type='date')" onblur="if(!this.value)this.type='text'" placeholder="Date of Birth">
+                    <input type="email" id="signup-email" name="email" class="w-full px-4 py-3 bg-gray-800 border-transparent rounded-lg text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="yourmail@email.com" required>
+                    <input type="password" id="signup-password" name="password" class="w-full px-4 py-3 bg-gray-800 border-transparent rounded-lg text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="password" required>
+                    <input type="password" id="confirm-password" name="confirm-password" class="w-full px-4 py-3 bg-gray-800 border-transparent rounded-lg text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="Confirm password" required>
+                    <button type="submit" class="w-full bg-gradient-to-r from-blue-600 to-cyan-500 text-white font-bold py-3 px-4 rounded-lg transition duration-300 hover:scale-105 shadow-lg">Signup</button>
+               </form>
+           </div>
+       </div>
+    </div>
+    
+    <!-- Dashboard Container -->
+    <div id="dashboard-container" class="hidden p-4 sm:p-8">
+        <canvas id="confetti-canvas"></canvas>
+        <div class="max-w-6xl mx-auto">
+            <header class="text-center mb-6">
+                 <div class="flex justify-end mb-4">
+                    <button id="logout-btn" class="text-gray-400 hover:text-white transition-colors flex items-center space-x-2 text-sm">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg>
+                        <span>Logout</span>
+                    </button>
+                </div>
+                <div class="flex justify-center mb-4">
+                    <svg width="200" height="60" viewBox="0 0 200 60" xmlns="http://www.w3.org/2000/svg">
+                        <defs>
+                            <linearGradient id="orbit-gradient-dashboard" x1="0%" y1="0%" x2="100%" y2="100%">
+                                <stop offset="0%" style="stop-color:#8B5CF6; stop-opacity:1" />
+                                <stop offset="100%" style="stop-opacity:1; stop-color:#3B82F6" />
+                            </linearGradient>
+                            <filter id="glow-dashboard" x="-50%" y="-50%" width="200%" height="200%">
+                                <feGaussianBlur stdDeviation="3" result="coloredBlur"/>
+                                <feMerge>
+                                    <feMergeNode in="coloredBlur"/>
+                                    <feMergeNode in="SourceGraphic"/>
+                                </feMerge>
+                            </filter>
+                        </defs>
+                        <path 
+                            d="M 45,30 A 20 20 0 1 1 25,10" 
+                            stroke="url(#orbit-gradient-dashboard)" 
+                            stroke-width="5" 
+                            stroke-linecap="round"
+                            fill="none" 
+                        />
+                        <g transform="translate(18, 10)" style="filter: url(#glow-dashboard);">
+                          <circle cx="0" cy="0" r="4" fill="#FBBF24" />
+                        </g>
+                        <text 
+                            x="65" 
+                            y="38" 
+                            font-family="Poppins, Inter, sans-serif" 
+                            font-size="28" 
+                            font-weight="600" 
+                            fill="#F3F4F6">
+                            Orbit
+                        </text>
+                    </svg>
+                </div>
+                 <div class="flex flex-col sm:flex-row items-center justify-center sm:space-x-4">
+                    <!-- Community Switcher -->
+                    <div class="relative">
+                        <button id="community-switcher-btn" class="flex items-center space-x-2 text-4xl sm:text-5xl font-extrabold text-white transition-opacity hover:opacity-80">
+                            <span id="current-community-name"></span>
+                            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" class="w-6 h-6 sm:w-8 sm:h-8 transition-transform"><path d="m6 9 6 6 6-6"></path></svg>
+                        </button>
+                        <div id="community-switcher-dropdown" class="hidden absolute left-1/2 -translate-x-1/2 mt-2 w-72 bg-gray-900 border border-gray-700 rounded-xl shadow-2xl z-20">
+                            <ul id="community-list" class="p-2 max-h-60 overflow-y-auto">
+                                <!-- Community items will be injected here -->
+                            </ul>
+                            <div class="p-2 border-t border-gray-700">
+                                <button id="add-community-btn" class="w-full text-left flex items-center space-x-2 p-2 rounded-lg hover:bg-blue-600 transition-colors">
+                                     <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-5 h-5"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
+                                    <span>New Community</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="flex space-x-2">
+                        <button id="invite-btn" class="mt-4 sm:mt-0 flex items-center space-x-2 bg-gray-700 hover:bg-gray-600 text-white font-semibold py-2 px-4 rounded-lg transition-colors text-sm">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" x2="19" y1="8" y2="14"/><line x1="22" x2="16" y1="11" y2="11"/></svg>
+                            <span>Invite</span>
+                        </button>
+                         <button id="manage-members-btn" class="mt-4 sm:mt-0 flex items-center space-x-2 bg-gray-700 hover:bg-gray-600 text-white font-semibold py-2 px-4 rounded-lg transition-colors text-sm">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                            <span>Manage</span>
+                        </button>
+                    </div>
+                </div>
+                <p class="mt-4 text-lg text-gray-400 max-w-2xl mx-auto">A real-time feed of achievements from across our community. Celebrate success with one click!</p>
+                 <div class="mt-4 flex items-center justify-center space-x-2 text-green-400">
+                    <span class="relative flex h-3 w-3"><span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-green-400 opacity-75"></span><span class="relative inline-flex rounded-full h-3 w-3 bg-green-500"></span></span>
+                    <span id="live-indicator-text">Live</span>
+                </div>
+            </header>
+
+            <div class="flex justify-center mb-10">
+                <button id="add-milestone-btn" class="flex items-center space-x-2 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-3 px-6 rounded-lg transition-transform hover:scale-105 shadow-lg"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-5 h-5"><path d="M5 12h14" /><path d="M12 5v14" /></svg><span>New Milestone</span></button>
+            </div>
+
+            <div id="leaderboard-container" class="bg-gray-800/80 backdrop-blur-sm border border-gray-700 rounded-xl p-6 mb-12">
+                <h2 class="text-2xl font-bold text-white mb-6 flex items-center"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-6 h-6 mr-3 text-purple-400"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"></path><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"></path><path d="M4 22h16"></path><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"></path><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"></path><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"></path></svg>Top Contributors</h2>
+                <ul id="leaderboard-list" class="space-y-4"></ul>
+            </div>
+
+            <main id="milestones-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8"></main>
+        </div>
+        
+        <!-- Modals -->
+        <div id="celebration-modal" class="fixed inset-0 bg-black/80 flex items-center justify-center p-4 z-50 hidden">
+             <div class="bg-gray-900 border border-gray-700 rounded-xl shadow-2xl w-full max-w-2xl transform transition-all"><div class="flex items-center justify-between p-4 border-b border-gray-700"><h2 class="text-xl font-bold text-white flex items-center"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-6 h-6 mr-3 text-blue-400"><path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z"></path><rect width="4" height="12" x="2" y="9"></rect><circle cx="4" cy="4" r="2"></circle></svg>Generate Social Media Post</h2><button id="close-celebration-modal" class="text-gray-400 hover:text-white transition-colors p-2 rounded-full"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-6 h-6"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg></button></div><div class="p-6"><p class="text-gray-400 mb-4">Use this generated text to celebrate this milestone on LinkedIn or other platforms.</p><textarea id="post-text-area" readOnly class="w-full h-56 p-4 bg-gray-800 text-gray-200 border border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none resize-none"></textarea></div><div class="flex justify-end items-center space-x-3 p-4 bg-gray-800/50 border-t border-gray-700 rounded-b-xl"><button id="copy-btn" class="flex items-center space-x-2 bg-gray-600 hover:bg-gray-700 text-white font-semibold py-2 px-4 rounded-lg transition-colors"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-5 h-5"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span id="copy-btn-text">Copy Text</span></button><a id="linkedin-share-link" href="#" target="_blank" rel="noopener noreferrer" class="flex items-center space-x-2 bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2 px-4 rounded-lg transition-colors shadow-md"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-5 h-5"><path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z"></path><rect width="4" height="12" x="2" y="9"></rect><circle cx="4" cy="4" r="2"></circle></svg><span>Post to LinkedIn</span></a></div></div>
+        </div>
+        <div id="add-modal" class="fixed inset-0 bg-black/80 flex items-center justify-center p-4 z-50 hidden">
+          <div class="bg-gray-900 border border-gray-700 rounded-xl shadow-2xl w-full max-w-lg transform transition-all"><div class="flex items-center justify-between p-4 border-b border-gray-700"><h2 class="text-xl font-bold text-white">Add New Milestone</h2><button id="close-add-modal" class="text-gray-400 hover:text-white transition-colors p-2 rounded-full"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-6 h-6"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg></button></div><form id="add-milestone-form"><div class="p-6 space-y-4"><div><label for="type" class="block text-sm font-medium text-gray-300 mb-2">Milestone Type</label><select id="type" name="type" class="w-full p-2 bg-gray-800 text-gray-200 border border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none"><option value="PR_MERGED">PR Merged</option><option value="STARS">Stars</option><option value="ANNIVERSARY">Anniversary</option><option value="NEW_MAINTAINER">New Maintainer</option><option value="CUSTOM">Custom</option></select></div><div><label for="repository" class="block text-sm font-medium text-gray-300 mb-2">Repository</label><input type="text" id="repository" name="repository" required class="w-full p-2 bg-gray-800 text-gray-200 border border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none" /></div><div><label for="milestone-file" class="block text-sm font-medium text-gray-300 mb-2">Attach File (Optional)</label><input type="file" id="milestone-file" name="milestone-file" class="w-full text-sm text-gray-400 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-violet-50 file:text-violet-700 hover:file:bg-violet-100"/></div><div id="custom-description-field-group" style="display: none;"><label for="custom-description" class="block text-sm font-medium text-gray-300 mb-2">Custom Milestone Description</label><textarea id="custom-description" name="custom-description" rows="3" class="w-full p-2 bg-gray-800 text-gray-200 border border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none" placeholder="e.g., Launched the new beta website!"></textarea></div><div><label for="milestone-date" class="block text-sm font-medium text-gray-300 mb-2">Target Date</label><input type="date" id="milestone-date" name="milestone-date" required class="w-full p-2 bg-gray-800 text-gray-200 border border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none" /></div><div id="contributor-field-group"><label for="contributor" class="block text-sm font-medium text-gray-300 mb-2">Contributor</label><input type="text" id="contributor" name="contributor" required class="w-full p-2 bg-gray-800 text-gray-200 border border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none" /></div><div id="count-field-group"><label for="count" id="count-label" class="block text-sm font-medium text-gray-300 mb-2">PR Number</label><input type="number" id="count" name="count" required class="w-full p-2 bg-gray-800 text-gray-200 border border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none" /></div></div><div class="flex justify-end p-4 bg-gray-800/50 border-t border-gray-700 rounded-b-xl"><button type="submit" class="flex items-center space-x-2 bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2 px-4 rounded-lg transition-colors"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-5 h-5"><path d="M5 12h14" /><path d="M12 5v14" /></svg><span>Add Milestone</span></button></div></form></div>
+        </div>
+        <!-- Delete Confirmation Modal -->
+        <div id="delete-confirm-modal" class="fixed inset-0 bg-black/80 flex items-center justify-center p-4 z-50 hidden">
+          <div class="bg-gray-900 border border-gray-700 rounded-xl shadow-2xl w-full max-w-md transform transition-all">
+            <div class="p-6 text-center">
+                <div class="mx-auto flex items-center justify-center h-12 w-12 rounded-full bg-red-900/50 mb-4">
+                     <svg class="h-6 w-6 text-red-400" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z" />
+                    </svg>
+                </div>
+              <h3 class="text-lg font-medium text-white">Delete Milestone</h3>
+              <div class="mt-2">
+                <p class="text-sm text-gray-400">
+                  Are you sure you want to delete this milestone? This action cannot be undone.
+                </p>
+              </div>
+            </div>
+            <div class="flex justify-center p-4 bg-gray-800/50 border-t border-gray-700 rounded-b-xl space-x-4">
+              <button id="cancel-delete-btn" class="bg-gray-600 hover:bg-gray-700 text-white font-semibold py-2 px-4 rounded-lg transition-colors">
+                Cancel
+              </button>
+              <button id="confirm-delete-btn" class="bg-red-600 hover:bg-red-700 text-white font-semibold py-2 px-4 rounded-lg transition-colors">
+                Delete
+              </button>
+            </div>
+          </div>
+        </div>
+         <!-- Invite Modal -->
+        <div id="invite-modal" class="fixed inset-0 bg-black/80 flex items-center justify-center p-4 z-50 hidden">
+          <div class="bg-gray-900 border border-gray-700 rounded-xl shadow-2xl w-full max-w-md transform transition-all">
+            <div class="flex items-center justify-between p-4 border-b border-gray-700">
+                <h2 class="text-xl font-bold text-white">Invite a New Member</h2>
+                <button id="close-invite-modal" class="text-gray-400 hover:text-white transition-colors p-2 rounded-full">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-6 h-6"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg>
+                </button>
+            </div>
+            <div id="invite-modal-content">
+                <form id="invite-form" class="p-6">
+                   <div class="space-y-4">
+                        <div>
+                            <label for="invite-email" class="block text-sm font-medium text-gray-300 mb-2">Email Address</label>
+                            <input type="email" id="invite-email" name="email" class="w-full px-4 py-2 bg-gray-800 border border-gray-600 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="friend@example.com" required>
+                        </div>
+                        <div>
+                            <label for="invite-role" class="block text-sm font-medium text-gray-300 mb-2">Role</label>
+                            <select id="invite-role" name="role" class="w-full p-2 bg-gray-800 text-gray-200 border border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                                <option value="member">Member</option>
+                                <option value="host">Host</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="flex justify-end pt-6">
+                        <button type="submit" class="flex items-center space-x-2 bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2 px-4 rounded-lg transition-colors">
+                            <span>Send Invite</span>
+                        </button>
+                    </div>
+                </form>
+            </div>
+             <div id="invite-success-message" class="hidden p-6 text-center">
+                <div class="mx-auto flex items-center justify-center h-12 w-12 rounded-full bg-green-900/50 mb-4">
+                     <svg class="h-6 w-6 text-green-400" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />
+                    </svg>
+                </div>
+                <h3 class="text-lg font-medium text-white">Invitation Sent!</h3>
+                <p class="text-sm text-gray-400 mt-2">
+                  They will receive an email shortly with instructions on how to join.
+                </p>
+            </div>
+          </div>
+        </div>
+        <!-- Add Community Modal -->
+        <div id="add-community-modal" class="fixed inset-0 bg-black/80 flex items-center justify-center p-4 z-50 hidden">
+          <div class="bg-gray-900 border border-gray-700 rounded-xl shadow-2xl w-full max-w-md transform transition-all">
+            <div class="flex items-center justify-between p-4 border-b border-gray-700">
+                <h2 class="text-xl font-bold text-white">Create New Community</h2>
+                <button id="close-add-community-modal" class="text-gray-400 hover:text-white transition-colors p-2 rounded-full">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-6 h-6"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg>
+                </button>
+            </div>
+            <form id="add-community-form" class="p-6">
+                <label for="community-name-input" class="block text-sm font-medium text-gray-300 mb-2">Community Name</label>
+                <input type="text" id="community-name-input" name="community-name" class="w-full px-4 py-2 bg-gray-800 border border-gray-600 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="e.g., Project Phoenix" required>
+                <div class="flex justify-end pt-6">
+                    <button type="submit" class="flex items-center space-x-2 bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2 px-4 rounded-lg transition-colors">
+                        <span>Create Community</span>
+                    </button>
+                </div>
+            </form>
+          </div>
+        </div>
+         <!-- Manage Members Modal -->
+        <div id="manage-members-modal" class="fixed inset-0 bg-black/80 flex items-center justify-center p-4 z-50 hidden">
+          <div class="bg-gray-900 border border-gray-700 rounded-xl shadow-2xl w-full max-w-lg transform transition-all">
+            <div class="flex items-center justify-between p-4 border-b border-gray-700">
+                <h2 class="text-xl font-bold text-white">Manage Community Members</h2>
+                <button id="close-manage-members-modal" class="text-gray-400 hover:text-white transition-colors p-2 rounded-full">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-6 h-6"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg>
+                </button>
+            </div>
+            <div class="p-6 max-h-[70vh] overflow-y-auto">
+                <div>
+                    <h3 class="text-lg font-semibold text-purple-300 mb-3">Hosts</h3>
+                    <ul id="hosts-list" class="space-y-2">
+                        <!-- Host items will be injected here -->
+                    </ul>
+                </div>
+                <div class="mt-6">
+                    <h3 class="text-lg font-semibold text-teal-300 mb-3">Members</h3>
+                    <ul id="members-list" class="space-y-2">
+                        <!-- Member items will be injected here -->
+                    </ul>
+                </div>
+            </div>
+          </div>
+        </div>
+    </div>
+
+    <script>
+    document.addEventListener('DOMContentLoaded', () => {
+        // --- Threads Background Animation ---
+        const initThreadsBackground = () => {
+            const vertexShader = `
+                attribute vec2 position;
+                attribute vec2 uv;
+                varying vec2 vUv;
+                void main() {
+                  vUv = uv;
+                  gl_Position = vec4(position, 0.0, 1.0);
+                }
+            `;
+
+            const fragmentShader = `
+                precision highp float;
+
+                uniform float iTime;
+                uniform vec3 iResolution;
+                uniform vec3 uColor;
+                uniform float uAmplitude;
+                uniform float uDistance;
+                uniform vec2 uMouse;
+
+                #define PI 3.1415926538
+
+                const int u_line_count = 40;
+                const float u_line_width = 7.0;
+                const float u_line_blur = 10.0;
+
+                float Perlin2D(vec2 P) {
+                    vec2 Pi = floor(P);
+                    vec4 Pf_Pfmin1 = P.xyxy - vec4(Pi, Pi + 1.0);
+                    vec4 Pt = vec4(Pi.xy, Pi.xy + 1.0);
+                    Pt = Pt - floor(Pt * (1.0 / 71.0)) * 71.0;
+                    Pt += vec2(26.0, 161.0).xyxy;
+                    Pt *= Pt;
+                    Pt = Pt.xzxz * Pt.yyww;
+                    vec4 hash_x = fract(Pt * (1.0 / 951.135664));
+                    vec4 hash_y = fract(Pt * (1.0 / 642.949883));
+                    vec4 grad_x = hash_x - 0.49999;
+                    vec4 grad_y = hash_y - 0.49999;
+                    vec4 grad_results = inversesqrt(grad_x * grad_x + grad_y * grad_y)
+                        * (grad_x * Pf_Pfmin1.xzxz + grad_y * Pf_Pfmin1.yyww);
+                    grad_results *= 1.4142135623730950;
+                    vec2 blend = Pf_Pfmin1.xy * Pf_Pfmin1.xy * Pf_Pfmin1.xy
+                               * (Pf_Pfmin1.xy * (Pf_Pfmin1.xy * 6.0 - 15.0) + 10.0);
+                    vec4 blend2 = vec4(blend, vec2(1.0 - blend));
+                    return dot(grad_results, blend2.zxzx * blend2.wwyy);
+                }
+
+                float pixel(float count, vec2 resolution) {
+                    return (1.0 / max(resolution.x, resolution.y)) * count;
+                }
+
+                float lineFn(vec2 st, float width, float perc, float offset, vec2 mouse, float time, float amplitude, float distance) {
+                    float split_offset = (perc * 0.4);
+                    float split_point = 0.1 + split_offset;
+
+                    float amplitude_normal = smoothstep(split_point, 0.7, st.x);
+                    float amplitude_strength = 0.5;
+                    float finalAmplitude = amplitude_normal * amplitude_strength
+                                         * amplitude * (1.0 + (mouse.y - 0.5) * 0.2);
+
+                    float time_scaled = time / 10.0 + (mouse.x - 0.5) * 1.0;
+                    float blur = smoothstep(split_point, split_point + 0.05, st.x) * perc;
+
+                    float xnoise = mix(
+                        Perlin2D(vec2(time_scaled, st.x + perc) * 2.5),
+                        Perlin2D(vec2(time_scaled, st.x + time_scaled) * 3.5) / 1.5,
+                        st.x * 0.3
+                    );
+
+                    float y = 0.5 + (perc - 0.5) * distance + xnoise / 2.0 * finalAmplitude;
+
+                    float line_start = smoothstep(
+                        y + (width / 2.0) + (u_line_blur * pixel(1.0, iResolution.xy) * blur),
+                        y,
+                        st.y
+                    );
+
+                    float line_end = smoothstep(
+                        y,
+                        y - (width / 2.0) - (u_line_blur * pixel(1.0, iResolution.xy) * blur),
+                        st.y
+                    );
+
+                    return clamp(
+                        (line_start - line_end) * (1.0 - smoothstep(0.0, 1.0, pow(perc, 0.3))),
+                        0.0,
+                        1.0
+                    );
+                }
+
+                void mainImage(out vec4 fragColor, in vec2 fragCoord) {
+                    vec2 uv = fragCoord / iResolution.xy;
+
+                    float line_strength = 1.0;
+                    for (int i = 0; i < u_line_count; i++) {
+                        float p = float(i) / float(u_line_count);
+                        line_strength *= (1.0 - lineFn(
+                            uv,
+                            u_line_width * pixel(1.0, iResolution.xy) * (1.0 - p),
+                            p,
+                            (PI * 1.0) * p,
+                            uMouse,
+                            iTime,
+                            uAmplitude,
+                            uDistance
+                        ));
+                    }
+
+                    float colorVal = 1.0 - line_strength;
+                    fragColor = vec4(uColor * colorVal, colorVal);
+                }
+
+                void main() {
+                    mainImage(gl_FragColor, gl_FragCoord.xy);
+                }
+            `;
+
+            const container = document.getElementById('threads-background');
+            if (!container) return;
+
+            const renderer = new ogl.Renderer({ alpha: true });
+            const gl = renderer.gl;
+            gl.clearColor(0, 0, 0, 0);
+            gl.enable(gl.BLEND);
+            gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+            container.appendChild(gl.canvas);
+
+            const geometry = new ogl.Triangle(gl);
+            const program = new ogl.Program(gl, {
+              vertex: vertexShader,
+              fragment: fragmentShader,
+              uniforms: {
+                iTime: { value: 0 },
+                iResolution: {
+                  value: new ogl.Color(gl.canvas.width, gl.canvas.height, gl.canvas.width / gl.canvas.height)
+                },
+                uColor: { value: new ogl.Color(0.4, 0.5, 1.0) }, // Blueish color
+                uAmplitude: { value: 1.0 },
+                uDistance: { value: 0.1 },
+                uMouse: { value: new Float32Array([0.5, 0.5]) }
+              }
+            });
+
+            const mesh = new ogl.Mesh(gl, { geometry, program });
+
+            function resize() {
+              const { clientWidth, clientHeight } = document.documentElement;
+              renderer.setSize(clientWidth, clientHeight);
+              program.uniforms.iResolution.value.r = clientWidth;
+              program.uniforms.iResolution.value.g = clientHeight;
+              program.uniforms.iResolution.value.b = clientWidth / clientHeight;
+            }
+            window.addEventListener('resize', resize, false);
+            resize();
+
+            let currentMouse = [0.5, 0.5];
+            let targetMouse = [0.5, 0.5];
+            const enableMouseInteraction = true;
+
+            function handleMouseMove(e) {
+                const rect = container.getBoundingClientRect();
+                const x = (e.clientX - rect.left) / rect.width;
+                const y = 1.0 - (e.clientY - rect.top) / rect.height;
+                targetMouse = [x, y];
+            }
+            function handleMouseLeave() {
+                targetMouse = [0.5, 0.5];
+            }
+            if (enableMouseInteraction) {
+                window.addEventListener('mousemove', handleMouseMove);
+                window.addEventListener('mouseleave', handleMouseLeave);
+            }
+            
+            let animationFrameId;
+            function update(t) {
+                if (enableMouseInteraction) {
+                    const smoothing = 0.05;
+                    currentMouse[0] += smoothing * (targetMouse[0] - currentMouse[0]);
+                    currentMouse[1] += smoothing * (targetMouse[1] - currentMouse[1]);
+                    program.uniforms.uMouse.value[0] = currentMouse[0];
+                    program.uniforms.uMouse.value[1] = currentMouse[1];
+                }
+
+                program.uniforms.iTime.value = t * 0.001;
+                renderer.render({ scene: mesh });
+                animationFrameId = requestAnimationFrame(update);
+            }
+            animationFrameId = requestAnimationFrame(update);
+        };
+        
+        // --- App Containers ---
+        const authContainer = document.getElementById('auth-container');
+        const dashboardContainer = document.getElementById('dashboard-container');
+
+        // --- Auth Toggling Logic ---
+        const loginForm = document.getElementById('login-form');
+        const signupForm = document.getElementById('signup-form');
+        const showLoginBtn = document.getElementById('show-login-btn');
+        const showSignupBtn = document.getElementById('show-signup-btn');
+        const toggleHighlight = document.getElementById('toggle-highlight');
+        const logoutBtn = document.getElementById('logout-btn');
+
+        showLoginBtn.addEventListener('click', () => {
+            toggleHighlight.style.transform = 'translateX(0%)';
+            showLoginBtn.classList.remove('text-gray-400');
+            showLoginBtn.classList.add('text-white');
+            showSignupBtn.classList.add('text-gray-400');
+            showSignupBtn.classList.remove('text-white');
+            loginForm.classList.remove('hidden');
+            signupForm.classList.add('hidden');
+        });
+
+        showSignupBtn.addEventListener('click', () => {
+            toggleHighlight.style.transform = 'translateX(100%)';
+            showSignupBtn.classList.remove('text-gray-400');
+            showSignupBtn.classList.add('text-white');
+            showLoginBtn.classList.add('text-gray-400');
+            showLoginBtn.classList.remove('text-white');
+            signupForm.classList.remove('hidden');
+            loginForm.classList.add('hidden');
+        });
+        
+        const showDashboard = () => {
+            authContainer.classList.add('hidden');
+            dashboardContainer.classList.remove('hidden');
+        };
+
+        const showAuth = () => {
+            dashboardContainer.classList.add('hidden');
+            authContainer.classList.remove('hidden');
+            showLoginBtn.click(); // Reset to login view
+        };
+
+        loginForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            showDashboard();
+        });
+
+        signupForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            showDashboard();
+        });
+
+        logoutBtn.addEventListener('click', () => {
+            showAuth();
+        });
+
+
+        // --- DASHBOARD LOGIC ---
+
+        // --- Confetti Logic ---
+        const confettiCanvas = document.getElementById('confetti-canvas');
+        const confettiCtx = confettiCanvas.getContext('2d');
+        let confettiPieces = [];
+        const colors = ['#f44336', '#e91e63', '#9c27b0', '#673ab7', '#3f51b5', '#2196f3', '#03a9f4', '#00bcd4', '#009688', '#4CAF50', '#8BC34A', '#CDDC39', '#FFEB3B', '#FFC107', '#FF9800', '#FF5722'];
+
+        function launchConfetti() {
+            confettiCanvas.width = window.innerWidth;
+            confettiCanvas.height = window.innerHeight;
+            confettiPieces = [];
+            for (let i = 0; i < 100; i++) {
+                confettiPieces.push({ x: confettiCanvas.width / 2, y: confettiCanvas.height, size: Math.random() * 10 + 5, color: colors[Math.floor(Math.random() * colors.length)], angle: Math.random() * Math.PI * 2, speed: Math.random() * 8 + 4, rotation: Math.random() * 10 - 5, opacity: 1, life: Math.random() * 50 + 50 });
+            }
+            updateConfetti();
+        }
+
+        function updateConfetti() {
+            confettiCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+            let stillAlive = false;
+            confettiPieces.forEach(p => {
+                if (p.life > 0) {
+                    stillAlive = true;
+                    p.x += Math.cos(p.angle) * p.speed;
+                    p.y += Math.sin(p.angle) * p.speed - 3;
+                    p.angle += p.rotation * 0.1;
+                    p.y += 2;
+                    p.life--;
+                    p.opacity = p.life / 100;
+                    confettiCtx.save();
+                    confettiCtx.translate(p.x, p.y);
+                    confettiCtx.rotate(p.angle);
+                    confettiCtx.fillStyle = p.color;
+                    confettiCtx.globalAlpha = p.opacity;
+                    confettiCtx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size);
+                    confettiCtx.restore();
+                }
+            });
+            if (stillAlive) {
+                requestAnimationFrame(updateConfetti);
+            } else {
+                 confettiCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+            }
+        }
+        
+        // --- DATA ---
+        let communitiesData = {
+            'Orbit Community': {
+                hosts: ['Admin'],
+                members: ['priya-dev', 'kavita-codes', 'rohan_coder', 'arjun-dev', 'aisha-writer'],
+                milestones: [
+                    { id: 2, type: 'PR_MERGED', count: 20, repository: 'Next-Gen-UI-Kit', timestamp: '2025-10-05T08:00:00Z', contributor: 'priya-dev', comments: [{author: 'Admin', text: 'Great work!'}, {author: 'rohan_coder', text: 'Keep it up.'}] },
+                    { id: 9, type: 'STARS', count: 500, repository: 'Super-AI-Engine', timestamp: '2025-10-06T12:00:00Z', contributor: null, comments: [] },
+                    { id: 8, type: 'PR_MERGED', count: 5, repository: 'Documentation-Hub', timestamp: '2025-10-07T15:00:00Z', contributor: 'kavita-codes', comments: [] },
+                    { id: 7, type: 'PR_MERGED', count: 15, repository: 'Next-Gen-UI-Kit', timestamp: '2025-10-08T14:20:00Z', contributor: 'priya-dev', comments: [] },
+                    { id: 1, type: 'STARS', count: 250, repository: 'Super-AI-Engine', timestamp: '2025-10-10T10:00:00Z', contributor: null, comments: [] },
+                    { id: 3, type: 'ANNIVERSARY', count: 1, repository: 'Core-API-Service', timestamp: '2025-10-15T09:00:00Z', contributor: 'rohan_coder', comments: [] },
+                    { id: 10, type: 'ANNIVERSARY', count: 1, repository: 'Super-AI-Engine', timestamp: '2025-10-20T10:00:00Z', contributor: 'arjun-dev', comments: [] },
+                    { id: 4, type: 'NEW_MAINTAINER', count: null, repository: 'Documentation-Hub', timestamp: '2025-10-25T11:00:00Z', contributor: 'aisha-writer', comments: [] },
+                ]
+            }
+        };
+        let currentCommunity = 'Orbit Community';
+
+
+        // --- DOM ELEMENTS ---
+        const grid = document.getElementById('milestones-grid');
+        const leaderboardList = document.getElementById('leaderboard-list');
+        const celebrationModal = document.getElementById('celebration-modal');
+        const addModal = document.getElementById('add-modal');
+        const addMilestoneForm = document.getElementById('add-milestone-form');
+        const deleteConfirmModal = document.getElementById('delete-confirm-modal');
+        const cancelDeleteBtn = document.getElementById('cancel-delete-btn');
+        const confirmDeleteBtn = document.getElementById('confirm-delete-btn');
+        const inviteBtn = document.getElementById('invite-btn');
+        const inviteModal = document.getElementById('invite-modal');
+        const closeInviteModalBtn = document.getElementById('close-invite-modal');
+        const inviteForm = document.getElementById('invite-form');
+        const addCommunityModal = document.getElementById('add-community-modal');
+        const closeAddCommunityModalBtn = document.getElementById('close-add-community-modal');
+        const addCommunityForm = document.getElementById('add-community-form');
+        const addCommunityBtn = document.getElementById('add-community-btn');
+        const communitySwitcherBtn = document.getElementById('community-switcher-btn');
+        const communitySwitcherDropdown = document.getElementById('community-switcher-dropdown');
+        const communityList = document.getElementById('community-list');
+        const currentCommunityNameEl = document.getElementById('current-community-name');
+        const manageMembersBtn = document.getElementById('manage-members-btn');
+        const manageMembersModal = document.getElementById('manage-members-modal');
+        const closeManageMembersModalBtn = document.getElementById('close-manage-members-modal');
+        const hostsList = document.getElementById('hosts-list');
+        const membersList = document.getElementById('members-list');
+
+
+        // --- ICON SVGs ---
+        const icons = {
+            Star: (props) => `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="${props.className}"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>`,
+            GitMerge: (props) => `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="${props.className}"><circle cx="18" cy="18" r="3"></circle><circle cx="6" cy="6" r="3"></circle><path d="M6 21V9a9 9 0 0 1 9 9"></path></svg>`,
+            Cake: (props) => `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="${props.className}"><path d="M20 21v-8a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8"></path><path d="M4 16s.5-1 2-1 2.5 2 4 2 2.5-2 4-2 2.5 2 4 2 2-1 2-1"></path><path d="M2 21h20"></path><path d="M7 8v2"></path><path d="M12 8v2"></path><path d="M17 8v2"></path><path d="M7 4h.01"></path><path d="M12 4h.01"></path><path d="M17 4h.01"></path></svg>`,
+            Users: (props) => `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="${props.className}"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="8.5" cy="7" r="4"></circle><path d="M20 8v6"></path><path d="M23 11h-6"></path></svg>`,
+            Trophy: (props) => `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="${props.className}"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"></path><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"></path><path d="M4 22h16"></path><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"></path><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"></path><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"></path></svg>`,
+            ThumbsUp: (props) => `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="${props.className}"><path d="M7 10v12"></path><path d="M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2h0a2 2 0 0 1 1.79 1.11L15 5.88Z"></path></svg>`,
+            Slack: (props) => `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="${props.className}"><path d="M22.08 9C19.81 1.41 16.54-.5 9 1.92S-.5 8.46 1.92 16 8.46 24.5 16 22.08s9.5-6.54 6.08-14.08Z"></path><path d="M12.57 12.57a2.43 2.43 0 0 0-2.43-2.43H6.81a2.43 2.43 0 0 0 0 4.86h3.33a2.43 2.43 0 0 1 2.43 2.43v3.33a2.43 2.43 0 0 0 4.86 0v-3.33a2.43 2.43 0 0 0-2.43-2.43Z"></path><path d="m11.43 11.43 2.43-2.43a2.43 2.43 0 0 0-4.86 0l-2.43 2.43a2.43 2.43 0 0 0 0 4.86l2.43 2.43a2.43 2.43 0 0 0 4.86 0l2.43-2.43a2.43 2.43 0 0 0 0-4.86Z"></path></svg>`,
+            Linkedin: (props) => `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="${props.className}"><path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z"></path><rect width="4" height="12" x="2" y="9"></rect><circle cx="4" cy="4" r="2"></circle></svg>`,
+            Trash: (props) => `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="${props.className}"><path d="M3 6h18"></path><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path><line x1="10" y1="11" x2="10" y2="17"></line><line x1="14" y1="11" x2="14" y2="17"></line></svg>`,
+            Paperclip: (props) => `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="${props.className}"><path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"></path></svg>`,
+            MessageSquare: (props) => `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="${props.className}"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>`
+        };
+
+        // --- Community Management ---
+        const switchCommunity = (newCommunity) => {
+            if (communitiesData[newCommunity]) {
+                currentCommunity = newCommunity;
+                currentCommunityNameEl.textContent = currentCommunity;
+                communitySwitcherDropdown.classList.add('hidden');
+                updateAll();
+            }
+        };
+
+        const renderCommunitySwitcher = () => {
+            communityList.innerHTML = '';
+            for (const communityName in communitiesData) {
+                const isCurrent = communityName === currentCommunity;
+                communityList.insertAdjacentHTML('beforeend', `
+                    <li>
+                        <a href="#" class="community-item block font-semibold p-2 rounded-lg transition-colors ${isCurrent ? 'bg-blue-600 text-white' : 'hover:bg-gray-700'}" data-community="${communityName}">
+                            ${communityName}
+                        </a>
+                    </li>
+                `);
+            }
+        };
+
+        communitySwitcherBtn.addEventListener('click', () => {
+            communitySwitcherDropdown.classList.toggle('hidden');
+            renderCommunitySwitcher();
+        });
+
+        document.addEventListener('click', (e) => {
+            if (!communitySwitcherBtn.contains(e.target) && !communitySwitcherDropdown.contains(e.target)) {
+                communitySwitcherDropdown.classList.add('hidden');
+            }
+        });
+
+        communityList.addEventListener('click', (e) => {
+            e.preventDefault();
+            const target = e.target.closest('.community-item');
+            if (target) {
+                const communityName = target.dataset.community;
+                switchCommunity(communityName);
+            }
+        });
+
+        addCommunityBtn.addEventListener('click', () => {
+            communitySwitcherDropdown.classList.add('hidden');
+            addCommunityModal.classList.remove('hidden');
+        });
+
+        closeAddCommunityModalBtn.addEventListener('click', () => {
+            addCommunityModal.classList.add('hidden');
+        });
+
+        addCommunityForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const input = document.getElementById('community-name-input');
+            const newCommunityName = input.value.trim();
+            if (newCommunityName && !communitiesData[newCommunityName]) {
+                communitiesData[newCommunityName] = { hosts: ['Admin'], members: [], milestones: [] };
+                switchCommunity(newCommunityName);
+                addCommunityModal.classList.add('hidden');
+                addCommunityForm.reset();
+            } else if (communitiesData[newCommunityName]) {
+                alert('Community name already exists.');
+            }
+        });
+        
+        // --- HELPER FUNCTIONS ---
+        const getMilestoneVisuals = (milestone) => {
+            switch (milestone.type) {
+                case 'STARS': return { Icon: icons.Star, color: 'text-yellow-400', bg: 'bg-yellow-900/50' };
+                case 'PR_MERGED': return { Icon: icons.GitMerge, color: 'text-purple-400', bg: 'bg-purple-900/50' };
+                case 'ANNIVERSARY': return { Icon: icons.Cake, color: 'text-pink-400', bg: 'bg-pink-900/50' };
+                case 'NEW_MAINTAINER': return { Icon: icons.Users, color: 'text-teal-400', bg: 'bg-teal-900/50' };
+                case 'CUSTOM': return { Icon: icons.ThumbsUp, color: 'text-sky-400', bg: 'bg-sky-900/50' };
+                default: return { Icon: icons.ThumbsUp, color: 'text-gray-400', bg: 'bg-gray-700/50' };
+            }
+        };
+
+        const getMilestoneDescription = (milestone) => {
+            switch (milestone.type) {
+                case 'STARS': return `Goal: Reach ${milestone.count} stars on ${milestone.repository}!`;
+                case 'PR_MERGED': return `Goal: @${milestone.contributor} to merge their ${milestone.count}th PR in ${milestone.repository}.`;
+                case 'ANNIVERSARY': return `Upcoming: 1-year contributor anniversary for @${milestone.contributor} in ${milestone.repository}!`;
+                case 'NEW_MAINTAINER': return `Goal: Onboard @${milestone.contributor} as a new maintainer for ${milestone.repository}!`;
+                case 'CUSTOM': return milestone.description;
+                default: 'A new milestone is approaching!';
+            }
+        };
+        
+        const generateLinkedInPost = (milestone) => {
+            const orgHandle = "#YourOrganization"; const communityHashtags = "#OpenSource #Community #DeveloperRelations";
+            switch (milestone.type) {
+                case 'STARS': return `🚀 We're getting close to an amazing milestone! 🚀\n\nOur project ${milestone.repository} is about to cross ${milestone.count} stars on GitHub! A huge thank you to every single person who has supported us. We're almost there!\n\n${orgHandle} ${communityHashtags}`;
+                case 'PR_MERGED': return `🎉 Let's cheer on a fantastic contributor! 🎉\n\n A huge round of applause for ${milestone.contributor} who is about to merge their ${milestone.count}th Pull Request in our ${milestone.repository} repository. Consistent contributions like these are the backbone of our community.\n\nThank you for your hard work, @${milestone.contributor}!\n\n${orgHandle} #ContributionHighlight ${communityHashtags}`;
+                case 'ANNIVERSARY': return `🎂 A Contributor Anniversary is coming up! 🎂\n\nWe're about to celebrate one year of amazing contributions from @${milestone.contributor} in the ${milestone.repository} project. It's been an incredible journey, and we're so grateful to have you as part of our community.\n\n${orgHandle} ${communityHashtags}`;
+                case 'NEW_MAINTAINER': return `✨ Exciting Community News! ✨\n\nWe are thrilled to soon announce that @${milestone.contributor} will be joining the team as a new maintainer for the ${milestone.repository} project. Their dedication and valuable contributions have been outstanding.\n\n${orgHandle} ${communityHashtags}`;
+                default: return `We have exciting news coming from our community! Stay tuned for more updates. ${orgHandle}`;
+            }
+        };
+
+        const generateMiniLeaderboardHTML = (repository, allMilestones) => {
+            const repoMilestones = allMilestones.filter(m => m.repository === repository && m.contributor);
+            const scores = {};
+            const POINT_VALUES = { PR_MERGED: 10, ANNIVERSARY: 25, NEW_MAINTAINER: 50 };
+            repoMilestones.forEach(milestone => {
+                if (!scores[milestone.contributor]) {
+                    scores[milestone.contributor] = { name: milestone.contributor, score: 0 };
+                }
+                if (POINT_VALUES[milestone.type]) {
+                    scores[milestone.contributor].score += POINT_VALUES[milestone.type];
+                }
+            });
+
+            const sortedContributors = Object.values(scores).sort((a, b) => b.score - a.score).slice(0, 3);
+            if (sortedContributors.length === 0) return '';
+
+            let listItems = '';
+            const avatarColors = ['bg-pink-500', 'bg-indigo-500', 'bg-teal-500'];
+            sortedContributors.forEach((c, i) => {
+                const initial = c.name.charAt(0).toUpperCase();
+                listItems += `
+                    <li class="flex items-center space-x-2">
+                        <div class="w-5 h-5 rounded-full ${avatarColors[i % avatarColors.length]} flex items-center justify-center text-xs font-bold text-white">${initial}</div>
+                        <span class="text-xs text-gray-300 truncate">${c.name}</span>
+                        <span class="text-xs font-bold text-purple-400 ml-auto">${c.score} pts</span>
+                    </li>`;
+            });
+
+            return `<div class="mt-4 pt-3 border-t border-gray-700/50">
+                        <h4 class="text-xs font-bold text-gray-400 mb-2">Repo Leaders</h4>
+                        <ul class="space-y-1">${listItems}</ul>
+                    </div>`;
+        };
+
+        // --- RENDER FUNCTIONS ---
+        const renderMilestones = () => {
+            const milestones = communitiesData[currentCommunity]?.milestones || [];
+            grid.innerHTML = '';
+            milestones.forEach(milestone => {
+                const { Icon, color, bg } = getMilestoneVisuals(milestone);
+                const description = getMilestoneDescription(milestone);
+                const fileAttachmentHTML = milestone.fileName 
+                    ? `<div class="mt-3 flex items-center space-x-2 text-xs text-gray-400 bg-gray-700/50 rounded-full px-3 py-1 w-fit">
+                           ${icons.Paperclip({className: 'w-3 h-3'})}
+                           <span class="truncate">${milestone.fileName}</span>
+                       </div>`
+                    : '';
+                const miniLeaderboardHTML = generateMiniLeaderboardHTML(milestone.repository, milestones);
+                
+                let commentsHTML = '';
+                if (milestone.comments && milestone.comments.length > 0) {
+                    milestone.comments.forEach(comment => {
+                       commentsHTML += `<li class="text-sm text-gray-300 bg-gray-900/50 p-2 rounded-md"><span class="font-semibold text-purple-300">${comment.author}:</span> ${comment.text}</li>`;
+                    });
+                } else {
+                    commentsHTML = `<li class="text-xs text-center text-gray-500 italic">No comments yet.</li>`;
+                }
+
+                const cardHTML = `
+                <div class="milestone-card bg-gray-800/80 backdrop-blur-sm border border-gray-700 rounded-xl overflow-hidden shadow-lg transition-all hover:scale-105 hover:shadow-purple-500/20 duration-300 flex flex-col" data-milestone-id="${milestone.id}" data-timestamp="${milestone.timestamp}">
+                    <div class="p-6 flex-grow">
+                        <div class="flex items-start space-x-4">
+                            <div class="p-3 rounded-full ${bg}">${Icon({ className: `w-6 h-6 ${color}` })}</div>
+                            <div class="flex-1 min-w-0">
+                                <h3 class="font-bold text-lg text-white">${milestone.type.replace(/_/g, ' ')}</h3>
+                                <p class="text-gray-300 mt-1 text-sm">${description}</p>
+                                ${fileAttachmentHTML}
+                                ${miniLeaderboardHTML}
+                                <div class="countdown-timer font-mono text-xl text-center text-purple-300 mt-4 p-2 bg-black/20 rounded-lg"></div>
+                            </div>
+                        </div>
+                    </div>
+                     <div class="comment-section hidden p-4 border-t border-gray-700/50">
+                        <h4 class="text-sm font-bold text-gray-300 mb-2">Comments</h4>
+                        <ul class="comment-list space-y-2 max-h-40 overflow-y-auto mb-3">${commentsHTML}</ul>
+                        <form class="add-comment-form flex space-x-2">
+                            <input type="text" placeholder="Add a comment..." class="w-full p-2 text-sm bg-gray-900 text-gray-200 border border-gray-600 rounded-lg focus:ring-1 focus:ring-blue-500 focus:outline-none" required>
+                            <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white font-semibold p-2 rounded-lg transition-colors">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4"><line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></svg>
+                            </button>
+                        </form>
+                    </div>
+                    <div class="bg-gray-800/50 px-6 py-4 border-t border-gray-700 flex items-center justify-between">
+                        <div class="flex items-center space-x-2">
+                            <button title="Post to Slack" class="p-2 rounded-full hover:bg-gray-700 text-gray-400 hover:text-white transition-colors">${icons.Slack({className: 'w-5 h-5'})}</button>
+                            <button title="Award Badge" class="p-2 rounded-full hover:bg-gray-700 text-gray-400 hover:text-white transition-colors">${icons.Trophy({className: 'w-5 h-5'})}</button>
+                            <button data-milestone-id="${milestone.id}" class="delete-btn p-2 rounded-full hover:bg-red-900/50 text-gray-400 hover:text-red-400 transition-colors" title="Delete Milestone">${icons.Trash({className: 'w-5 h-5'})}</button>
+                             <button title="Toggle Comments" class="toggle-comments-btn p-2 rounded-full hover:bg-gray-700 text-gray-400 hover:text-white transition-colors relative">
+                                ${icons.MessageSquare({className: 'w-5 h-5'})}
+                                <span class="comment-count absolute -top-1 -right-1 bg-blue-500 text-white text-xs rounded-full w-4 h-4 flex items-center justify-center">${milestone.comments.length}</span>
+                            </button>
+                        </div>
+                        <button data-milestone-id="${milestone.id}" class="celebrate-btn flex items-center space-x-2 bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2 px-4 rounded-lg transition-colors shadow-md">${icons.Linkedin({className: 'w-5 h-5'})}<span>Celebrate</span></button>
+                    </div>
+                </div>`;
+                grid.insertAdjacentHTML('beforeend', cardHTML);
+            });
+        };
+        
+        const renderLeaderboard = () => {
+            const milestones = communitiesData[currentCommunity]?.milestones || [];
+            const scores = {}; const POINT_VALUES = { PR_MERGED: 10, ANNIVERSARY: 25, NEW_MAINTAINER: 50 };
+            milestones.forEach(milestone => {
+                if (!milestone.contributor) return;
+                if (!scores[milestone.contributor]) { scores[milestone.contributor] = { name: milestone.contributor, score: 0 }; }
+                if(POINT_VALUES[milestone.type]) { scores[milestone.contributor].score += POINT_VALUES[milestone.type]; }
+            });
+            const sortedContributors = Object.values(scores).sort((a, b) => b.score - a.score);
+            leaderboardList.innerHTML = '';
+            sortedContributors.forEach((contributor, index) => {
+                const getRankColor = (rank) => { if (rank === 0) return 'text-yellow-400'; if (rank === 1) return 'text-gray-300'; if (rank === 2) return 'text-yellow-600'; return 'text-gray-500'; };
+                const listItemHTML = `<li class="flex items-center justify-between bg-gray-900/50 p-3 rounded-lg transition-all hover:bg-gray-700/50"><div class="flex items-center"><span class="font-bold text-lg w-10 ${getRankColor(index)}">#${index + 1}</span><span class="font-semibold text-white ml-4">${contributor.name}</span></div><div class="flex items-center"><span class="font-bold text-lg text-purple-300">${contributor.score} pts</span></div></li>`;
+                leaderboardList.innerHTML += listItemHTML;
+            });
+        };
+
+        const updateAll = () => { renderMilestones(); renderLeaderboard(); updateCountdowns(); };
+        
+        const updateCountdowns = () => {
+            const now = new Date().getTime();
+            document.querySelectorAll('.milestone-card').forEach(card => {
+                const timestamp = card.dataset.timestamp;
+                const countdownEl = card.querySelector('.countdown-timer');
+
+                if (!timestamp || !countdownEl) return;
+
+                const targetTime = new Date(timestamp).getTime();
+                const distance = targetTime - now;
+
+                if (distance < 0) {
+                    countdownEl.innerHTML = `<span class="text-green-400">Milestone Reached!</span>`;
+                    return;
+                }
+
+                const days = String(Math.floor(distance / (1000 * 60 * 60 * 24))).padStart(2,'0');
+                const hours = String(Math.floor((distance % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60))).padStart(2,'0');
+                const minutes = String(Math.floor((distance % (1000 * 60 * 60)) / (1000 * 60))).padStart(2,'0');
+                const seconds = String(Math.floor((distance % (1000 * 60)) / 1000)).padStart(2,'0');
+
+                countdownEl.innerHTML = `
+                    <div class="flex space-x-3 justify-center items-center">
+                        <div class="flex flex-col items-center"><span class="text-2xl">${days}</span><span class="text-xs text-gray-400">DAYS</span></div>
+                        <span class="text-2xl -translate-y-1">:</span>
+                        <div class="flex flex-col items-center"><span class="text-2xl">${hours}</span><span class="text-xs text-gray-400">HRS</span></div>
+                        <span class="text-2xl -translate-y-1">:</span>
+                        <div class="flex flex-col items-center"><span class="text-2xl">${minutes}</span><span class="text-xs text-gray-400">MIN</span></div>
+                        <span class="text-2xl -translate-y-1">:</span>
+                        <div class="flex flex-col items-center"><span class="text-2xl">${seconds}</span><span class="text-xs text-gray-400">SEC</span></div>
+                    </div>`;
+            });
+        };
+
+        // --- EVENT HANDLERS & MODAL LOGIC ---
+        let currentMilestone = null;
+        let milestoneToDeleteId = null;
+
+        grid.addEventListener('click', (e) => {
+            const milestones = communitiesData[currentCommunity]?.milestones || [];
+            const celebrateButton = e.target.closest('.celebrate-btn');
+            const deleteButton = e.target.closest('.delete-btn');
+            const commentButton = e.target.closest('.toggle-comments-btn');
+
+            if (celebrateButton) {
+                const milestoneId = parseInt(celebrateButton.closest('.milestone-card').dataset.milestoneId);
+                currentMilestone = milestones.find(m => m.id === milestoneId);
+                if (currentMilestone) {
+                    const postText = generateLinkedInPost(currentMilestone);
+                    document.getElementById('post-text-area').value = postText;
+                    document.getElementById('linkedin-share-link').href = `https://www.linkedin.com/feed/?shareActive=true&text=${encodeURIComponent(postText)}`;
+                    celebrationModal.classList.remove('hidden');
+                    launchConfetti();
+                }
+            }
+
+            if (deleteButton) {
+                milestoneToDeleteId = parseInt(deleteButton.closest('.milestone-card').dataset.milestoneId);
+                deleteConfirmModal.classList.remove('hidden');
+            }
+            
+            if (commentButton) {
+                const card = commentButton.closest('.milestone-card');
+                const commentSection = card.querySelector('.comment-section');
+                commentSection.classList.toggle('hidden');
+            }
+        });
+
+        grid.addEventListener('submit', (e) => {
+            if (e.target.classList.contains('add-comment-form')) {
+                e.preventDefault();
+                const form = e.target;
+                const input = form.querySelector('input');
+                const commentText = input.value.trim();
+                
+                if (commentText) {
+                    const card = form.closest('.milestone-card');
+                    const milestoneId = parseInt(card.dataset.milestoneId);
+                    const milestones = communitiesData[currentCommunity].milestones;
+                    const milestone = milestones.find(m => m.id === milestoneId);
+                    
+                    if (milestone) {
+                        milestone.comments.push({ author: 'You', text: commentText });
+                        updateAll();
+                        // Re-open the comment section after re-render
+                        setTimeout(() => {
+                           const updatedCard = grid.querySelector(`[data-milestone-id="${milestoneId}"]`);
+                           if(updatedCard) {
+                               updatedCard.querySelector('.comment-section').classList.remove('hidden');
+                           }
+                        }, 0);
+                    }
+                }
+            }
+        });
+
+        document.getElementById('close-celebration-modal').addEventListener('click', () => { celebrationModal.classList.add('hidden'); });
+        
+        document.getElementById('copy-btn').addEventListener('click', () => {
+            const textArea = document.getElementById('post-text-area'); textArea.select(); textArea.setSelectionRange(0, 99999);
+            try { document.execCommand('copy'); const copyBtnText = document.getElementById('copy-btn-text'); copyBtnText.textContent = 'Copied!'; setTimeout(() => { copyBtnText.textContent = 'Copy Text'; }, 2000); } catch (err) { console.error('Failed to copy text: ', err); }
+        });
+        
+        document.getElementById('add-milestone-btn').addEventListener('click', () => { addModal.classList.remove('hidden'); });
+        document.getElementById('close-add-modal').addEventListener('click', () => { addModal.classList.add('hidden'); });
+        
+        inviteBtn.addEventListener('click', () => { inviteModal.classList.remove('hidden'); });
+        closeInviteModalBtn.addEventListener('click', () => { inviteModal.classList.add('hidden'); });
+
+        inviteForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const email = inviteForm.querySelector('#invite-email').value;
+            const role = inviteForm.querySelector('#invite-role').value;
+            
+            if(email) {
+                const community = communitiesData[currentCommunity];
+                if(role === 'host') {
+                    if(!community.hosts.includes(email)) community.hosts.push(email);
+                } else {
+                    if(!community.members.includes(email)) community.members.push(email);
+                }
+            }
+            
+            const content = document.getElementById('invite-modal-content');
+            const successMsg = document.getElementById('invite-success-message');
+            
+            content.classList.add('hidden');
+            successMsg.classList.remove('hidden');
+
+            setTimeout(() => {
+                inviteModal.classList.add('hidden');
+                content.classList.remove('hidden');
+                successMsg.classList.add('hidden');
+                inviteForm.reset();
+            }, 2500);
+        });
+        
+        // Member Management Modal
+        manageMembersBtn.addEventListener('click', () => {
+            renderMembersManagement();
+            manageMembersModal.classList.remove('hidden');
+        });
+        closeManageMembersModalBtn.addEventListener('click', () => {
+            manageMembersModal.classList.add('hidden');
+        });
+
+        function renderMembersManagement() {
+            const community = communitiesData[currentCommunity];
+            hostsList.innerHTML = '';
+            membersList.innerHTML = '';
+            
+            community.hosts.forEach(host => {
+                const isPrimary = host === 'Admin'; // Assuming 'Admin' is the non-removable owner
+                hostsList.innerHTML += `
+                    <li class="flex items-center justify-between bg-gray-800/50 p-3 rounded-lg">
+                        <span class="font-semibold text-white">${host} ${isPrimary ? '<span class="text-xs text-yellow-400">(Owner)</span>' : ''}</span>
+                        ${!isPrimary ? `
+                        <div class="flex space-x-2">
+                            <button class="demote-btn text-xs bg-yellow-600 hover:bg-yellow-700 text-white font-bold py-1 px-2 rounded" data-name="${host}">Demote</button>
+                            <button class="remove-btn text-xs bg-red-600 hover:bg-red-700 text-white font-bold py-1 px-2 rounded" data-name="${host}" data-role="host">Remove</button>
+                        </div>` : ''}
+                    </li>
+                `;
+            });
+
+            community.members.forEach(member => {
+                membersList.innerHTML += `
+                    <li class="flex items-center justify-between bg-gray-800/50 p-3 rounded-lg">
+                        <span class="font-semibold text-white">${member}</span>
+                        <div class="flex space-x-2">
+                             <button class="promote-btn text-xs bg-green-600 hover:bg-green-700 text-white font-bold py-1 px-2 rounded" data-name="${member}">Promote</button>
+                            <button class="remove-btn text-xs bg-red-600 hover:bg-red-700 text-white font-bold py-1 px-2 rounded" data-name="${member}" data-role="member">Remove</button>
+                        </div>
+                    </li>
+                `;
+            });
+        }
+        
+        manageMembersModal.addEventListener('click', (e) => {
+            const community = communitiesData[currentCommunity];
+            const name = e.target.dataset.name;
+            
+            if (e.target.classList.contains('remove-btn')) {
+                const role = e.target.dataset.role;
+                if (role === 'host') {
+                    community.hosts = community.hosts.filter(h => h !== name);
+                } else {
+                    community.members = community.members.filter(m => m !== name);
+                }
+            } else if (e.target.classList.contains('promote-btn')) {
+                 community.members = community.members.filter(m => m !== name);
+                 if(!community.hosts.includes(name)) community.hosts.push(name);
+            } else if (e.target.classList.contains('demote-btn')) {
+                 community.hosts = community.hosts.filter(h => h !== name);
+                 if(!community.members.includes(name)) community.members.push(name);
+            }
+            
+            if(name) { // If an action was taken
+                renderMembersManagement();
+                updateAll();
+            }
+        });
+
+
+        // Delete Modal Logic
+        cancelDeleteBtn.addEventListener('click', () => {
+            deleteConfirmModal.classList.add('hidden');
+            milestoneToDeleteId = null;
+        });
+
+        confirmDeleteBtn.addEventListener('click', () => {
+            if (milestoneToDeleteId !== null) {
+                const milestones = communitiesData[currentCommunity].milestones;
+                const indexToDelete = milestones.findIndex(m => m.id === milestoneToDeleteId);
+                if (indexToDelete > -1) {
+                    milestones.splice(indexToDelete, 1);
+                }
+                updateAll();
+            }
+            deleteConfirmModal.classList.add('hidden');
+            milestoneToDeleteId = null;
+        });
+
+        const typeSelect = document.getElementById('type');
+        const contributorField = document.getElementById('contributor-field-group');
+        const contributorInput = document.getElementById('contributor');
+        const countField = document.getElementById('count-field-group');
+        const countInput = document.getElementById('count');
+        const countLabel = document.getElementById('count-label');
+        const customDescriptionField = document.getElementById('custom-description-field-group');
+        const customDescriptionInput = document.getElementById('custom-description');
+        typeSelect.addEventListener('change', (e) => {
+            const type = e.target.value;
+
+            const showContributor = type !== 'STARS' && type !== 'CUSTOM';
+            contributorField.style.display = showContributor ? 'block' : 'none';
+            contributorInput.required = showContributor;
+
+            const showCount = ['STARS', 'PR_MERGED'].includes(type);
+            countField.style.display = showCount ? 'block' : 'none';
+            countInput.required = showCount;
+            
+            const showCustomDescription = type === 'CUSTOM';
+            customDescriptionField.style.display = showCustomDescription ? 'block' : 'none';
+            customDescriptionInput.required = showCustomDescription;
+
+            if (type === 'STARS') {
+                countLabel.textContent = 'Star Count';
+            } else if (type === 'PR_MERGED') {
+                countLabel.textContent = 'PR Number';
+            }
+        });
+        typeSelect.dispatchEvent(new Event('change'));
+        addMilestoneForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const formData = new FormData(addMilestoneForm);
+            const type = formData.get('type');
+            const milestoneDate = formData.get('milestone-date');
+
+            if (!milestoneDate) {
+                alert("Please select a target date.");
+                return;
+            }
+
+            const fileInput = document.getElementById('milestone-file');
+            const file = fileInput.files[0];
+            const fileName = file ? file.name : null;
+
+            const milestoneTimestamp = new Date(milestoneDate + 'T23:59:59').toISOString();
+
+            const newMilestone = {
+                id: Date.now(),
+                timestamp: milestoneTimestamp,
+                type: type,
+                repository: formData.get('repository'),
+                contributor: (type !== 'STARS' && type !== 'CUSTOM') ? formData.get('contributor') : null,
+                count: ['STARS', 'PR_MERGED'].includes(type) ? parseInt(formData.get('count'), 10) : null,
+                description: type === 'CUSTOM' ? formData.get('custom-description') : null,
+                fileName: fileName,
+                comments: []
+            };
+            communitiesData[currentCommunity].milestones.push(newMilestone);
+            communitiesData[currentCommunity].milestones.sort((a, b) => new Date(a.timestamp) - new Date(b.timestamp));
+            updateAll();
+
+            const newCard = grid.querySelector(`[data-milestone-id="${newMilestone.id}"]`);
+            if (newCard) {
+                newCard.classList.add('new-milestone-highlight');
+                setTimeout(() => {
+                    newCard.classList.remove('new-milestone-highlight');
+                }, 3000);
+            }
+
+            addMilestoneForm.reset();
+            typeSelect.dispatchEvent(new Event('change'));
+            addModal.classList.add('hidden');
+        });
+
+
+        // --- INITIAL RENDER ---
+        currentCommunityNameEl.textContent = currentCommunity;
+        updateAll();
+        initThreadsBackground();
+        setInterval(updateCountdowns, 1000);
+    });
+    </script>
+</body>
+</html>
